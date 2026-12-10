@@ -1,0 +1,6 @@
+{
+  "name": "NaskahStudio — Manajemen Naskah & Konten",
+  "description": "Aplikasi manajemen naskah, part, penggabungan teks otomatis, dan sinkronisasi Google Spreadsheet.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

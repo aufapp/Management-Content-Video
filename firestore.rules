@@ -1,0 +1,224 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Security Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'rahmansatu1@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints (Create & Update)
+    function isValidNaskah(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'judul', 'subjudul', 'deskripsi',
+          'isiTeks', 'naskah', 'finalTeks', 'caption',
+          'modePart', 'status', 'tanggalDibuat', 'tanggalDiperbarui',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'judul', 'subjudul', 'deskripsi',
+          'isiTeks', 'naskah', 'finalTeks', 'caption',
+          'modePart', 'status', 'tanggalDibuat', 'tanggalDiperbarui',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 500
+        && data.subjudul is string && data.subjudul.size() <= 1000
+        && data.deskripsi is string && data.deskripsi.size() <= 5000
+        && data.isiTeks is string && data.isiTeks.size() <= 100000
+        && data.naskah is string && data.naskah.size() <= 250000
+        && data.finalTeks is string && data.finalTeks.size() <= 400000
+        && data.caption is string && data.caption.size() <= 7000
+        && data.modePart in ['Tanpa Part', 'Menggunakan Part']
+        && data.status in ['Belum Dibuat', 'Sudah Dibuat', 'Sudah Upload']
+        && data.tanggalDibuat is string && data.tanggalDibuat.size() >= 1 && data.tanggalDibuat.size() <= 64
+        && data.tanggalDiperbarui is string && data.tanggalDiperbarui.size() >= 1 && data.tanggalDiperbarui.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPart(data) {
+      return data.keys().hasAll([
+          'idPart', 'idNaskah', 'ownerId', 'nomorPart', 'judulPart',
+          'subjudulPart', 'deskripsiPart', 'isiTeks', 'naskah',
+          'finalTeks', 'urutan', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'idPart', 'idNaskah', 'ownerId', 'nomorPart', 'judulPart',
+          'subjudulPart', 'deskripsiPart', 'isiTeks', 'naskah',
+          'finalTeks', 'urutan', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.idPart)
+        && isValidId(data.idNaskah)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.nomorPart is int && data.nomorPart >= 1 && data.nomorPart <= 9999
+        && data.judulPart is string && data.judulPart.size() >= 1 && data.judulPart.size() <= 500
+        && data.subjudulPart is string && data.subjudulPart.size() <= 1000
+        && data.deskripsiPart is string && data.deskripsiPart.size() <= 5000
+        && data.isiTeks is string && data.isiTeks.size() <= 100000
+        && data.naskah is string && data.naskah.size() <= 250000
+        && data.finalTeks is string && data.finalTeks.size() <= 400000
+        && data.urutan is int && data.urutan >= 1 && data.urutan <= 9999
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserSettings(data) {
+      return data.keys().hasAll([
+          'ownerId', 'defaultIsiTeks', 'autosaveEnabled',
+          'autosaveIntervalMs', 'spreadsheetId', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'defaultIsiTeks', 'autosaveEnabled',
+          'autosaveIntervalMs', 'spreadsheetId', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.defaultIsiTeks is string && data.defaultIsiTeks.size() <= 100000
+        && data.autosaveEnabled is bool
+        && data.autosaveIntervalMs is int && data.autosaveIntervalMs >= 1500 && data.autosaveIntervalMs <= 600000
+        && data.spreadsheetId is string && data.spreadsheetId.size() <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Connection Healthcheck (startup getDocFromServer check)
+    match /test/{docId} {
+      allow get: if isSignedIn() && docId == 'connection';
+    }
+
+    // 5. Admin Lookup (read-only self check)
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && request.auth.uid == adminId;
+      allow write: if false;
+    }
+
+    // 6. Naskah Collection
+    match /naskah/{naskahId} {
+      allow get: if isVerifiedUser() && isValidId(naskahId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(naskahId)
+        && isValidNaskah(incoming())
+        && incoming().id == naskahId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(naskahId)
+        && isValidNaskah(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().tanggalDibuat == existing().tanggalDibuat
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'tanggalDiperbarui', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['finalTeks', 'caption', 'modePart', 'tanggalDiperbarui', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'judul', 'subjudul', 'deskripsi', 'isiTeks', 'naskah',
+            'finalTeks', 'caption', 'modePart', 'status',
+            'tanggalDiperbarui', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(naskahId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // 7. Parts Collection (linked to Naskah via idNaskah)
+    match /parts/{partId} {
+      allow get: if isVerifiedUser() && isValidId(partId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(partId)
+        && isValidPart(incoming())
+        && incoming().idPart == partId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/naskah/$(incoming().idNaskah))
+        && get(/databases/$(database)/documents/naskah/$(incoming().idNaskah)).data.ownerId == request.auth.uid;
+      allow update: if isVerifiedUser()
+        && isValidId(partId)
+        && isValidPart(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().idPart == existing().idPart
+        && incoming().idNaskah == existing().idNaskah
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['nomorPart', 'urutan', 'finalTeks', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'nomorPart', 'judulPart', 'subjudulPart', 'deskripsiPart',
+            'isiTeks', 'naskah', 'finalTeks', 'urutan', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(partId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // 8. User Settings Collection
+    match /settings/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (
+        userId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserSettings(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserSettings(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'defaultIsiTeks', 'autosaveEnabled', 'autosaveIntervalMs',
+          'spreadsheetId', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

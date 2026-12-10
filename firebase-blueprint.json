@@ -1,0 +1,256 @@
+{
+  "entities": {
+    "Naskah": {
+      "title": "Naskah",
+      "description": "Dokumen naskah utama beserta judul, subjudul, deskripsi, isi teks, caption otomatis, dan hasil penggabungan akhir.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID unik naskah."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID pemilik dokumen dari Firebase Auth."
+        },
+        "judul": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Judul utama naskah (wajib diisi)."
+        },
+        "subjudul": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Subjudul opsional."
+        },
+        "deskripsi": {
+          "type": "string",
+          "maxLength": 5000,
+          "description": "Deskripsi opsional naskah."
+        },
+        "isiTeks": {
+          "type": "string",
+          "maxLength": 100000,
+          "description": "Isi teks pengantar atau template."
+        },
+        "naskah": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Konten naskah utama."
+        },
+        "finalTeks": {
+          "type": "string",
+          "maxLength": 400000,
+          "description": "Hasil penggabungan otomatis seluruh teks termasuk Part."
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 7000,
+          "description": "Caption otomatis dari gabungan Judul, Subjudul, dan Deskripsi."
+        },
+        "modePart": {
+          "type": "string",
+          "enum": ["Tanpa Part", "Menggunakan Part"],
+          "description": "Menentukan apakah naskah dipecah ke beberapa Part."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Belum Dibuat", "Sudah Dibuat", "Sudah Upload"],
+          "description": "Status pengerjaan naskah."
+        },
+        "tanggalDibuat": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Timestamp ISO pembuatan awal."
+        },
+        "tanggalDiperbarui": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Timestamp ISO pembaruan terakhir."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan Firestore."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan Firestore."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "judul",
+        "subjudul",
+        "deskripsi",
+        "isiTeks",
+        "naskah",
+        "finalTeks",
+        "caption",
+        "modePart",
+        "status",
+        "tanggalDibuat",
+        "tanggalDiperbarui",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Part": {
+      "title": "Part",
+      "description": "Bagian (Part) dari sebuah Naskah yang terhubung melalui idNaskah.",
+      "type": "object",
+      "properties": {
+        "idPart": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID unik Part."
+        },
+        "idNaskah": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID Naskah induk."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID pemilik dokumen."
+        },
+        "nomorPart": {
+          "type": "integer",
+          "description": "Nomor urut Part."
+        },
+        "judulPart": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Judul Part (wajib diisi)."
+        },
+        "subjudulPart": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Subjudul Part opsional."
+        },
+        "deskripsiPart": {
+          "type": "string",
+          "maxLength": 5000,
+          "description": "Deskripsi Part opsional."
+        },
+        "isiTeks": {
+          "type": "string",
+          "maxLength": 100000,
+          "description": "Isi teks Part."
+        },
+        "naskah": {
+          "type": "string",
+          "maxLength": 250000,
+          "description": "Konten naskah Part."
+        },
+        "finalTeks": {
+          "type": "string",
+          "maxLength": 400000,
+          "description": "Hasil teks gabungan untuk Part ini."
+        },
+        "urutan": {
+          "type": "integer",
+          "description": "Urutan tampil Part."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembuatan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan."
+        }
+      },
+      "required": [
+        "idPart",
+        "idNaskah",
+        "ownerId",
+        "nomorPart",
+        "judulPart",
+        "subjudulPart",
+        "deskripsiPart",
+        "isiTeks",
+        "naskah",
+        "finalTeks",
+        "urutan",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Pengaturan aplikasi dan template Isi Teks default milik pengguna.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID pengguna pemilik pengaturan."
+        },
+        "defaultIsiTeks": {
+          "type": "string",
+          "maxLength": 100000,
+          "description": "Template Isi Teks default untuk naskah baru."
+        },
+        "autosaveEnabled": {
+          "type": "boolean",
+          "description": "Status aktif penyimpanan otomatis."
+        },
+        "autosaveIntervalMs": {
+          "type": "integer",
+          "description": "Jeda autosave dalam milidetik."
+        },
+        "spreadsheetId": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "ID Spreadsheet opsional untuk fitur impor data lama."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan."
+        }
+      },
+      "required": [
+        "ownerId",
+        "defaultIsiTeks",
+        "autosaveEnabled",
+        "autosaveIntervalMs",
+        "spreadsheetId",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/naskah/{naskahId}": {
+      "schema": { "$ref": "#/entities/Naskah" },
+      "description": "Koleksi dokumen naskah utama milik pengguna."
+    },
+    "/parts/{partId}": {
+      "schema": { "$ref": "#/entities/Part" },
+      "description": "Koleksi dokumen Part yang terhubung ke naskah induk via idNaskah."
+    },
+    "/settings/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Pengaturan aplikasi dan Isi Teks default per pengguna."
+    }
+  }
+}
